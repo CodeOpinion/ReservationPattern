@@ -6,7 +6,8 @@ public class UserRegistration :
     IAmStartedByMessages<UserRegistrationStarted>,
     IHandleMessages<UsernameReserved>,
     IHandleMessages<UserAccountCreated>,
-    IHandleMessages<UsernameRegistered>
+    IHandleMessages<UsernameRegistered>,
+    IHandleTimeouts<UserRegistrationTimeout>
 {
     protected override void ConfigureHowToFindSaga(SagaPropertyMapper<EmailReservationSagaData> mapper)
     {
@@ -24,10 +25,24 @@ public class UserRegistration :
     public async Task Handle(UsernameReserved message, IMessageHandlerContext context)
     {
         await context.Send(new CreateUserAccount { Username = message.Username });
+        
+        /*
+        var sendOptions = new SendOptions();
+        sendOptions.DelayDeliveryWith(TimeSpan.FromSeconds(10));
+        await context.Send(new UserRegistrationExpired { Username = message.Username }, sendOptions);
+        */
+        
+        await RequestTimeout<UserRegistrationTimeout>(context, TimeSpan.FromSeconds(10));
+    }
+    
+    public async Task Timeout(UserRegistrationTimeout state, IMessageHandlerContext context)
+    {
+        await context.Send(new ExpireReservation { Username = state.Username });
     }
 
     public async Task Handle(UserAccountCreated message, IMessageHandlerContext context)
     {
+        // For Demo purposes
         if (message.Username == "test" && Data.Attempts == 0)
         {
             Data.Attempts++;

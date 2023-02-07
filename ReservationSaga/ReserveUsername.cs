@@ -22,16 +22,17 @@ public class ReserveUsernameHandler : IHandleMessages<ReserveUsername>
 
         if (_usernameReservation.Reserve(message.Username))
         {
-            var expireOptions = new SendOptions();
-            expireOptions.DelayDeliveryWith(TimeSpan.FromSeconds(10));
-            await context.Send(new ExpireReservation { Username = message.Username }, expireOptions);
-
             await context.Publish(new UsernameReserved { Username = message.Username });
         }
     }
 }
 
 public class UsernameReserved : IEvent
+{
+    public string Username { get; set; }
+}
+
+public class UserRegistrationTimeout : IEvent
 {
     public string Username { get; set; }
 }
